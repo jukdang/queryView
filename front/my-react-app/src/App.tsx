@@ -1,10 +1,11 @@
 import { faAngleDown, faAngleUp } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ReactFlowProvider } from "reactflow";
 import DbConnectionForm from "./components/DbConnectionForm";
 import FloatingBar from "./components/floatingBar";
 import SchemaDiagram from "./components/SchemaDiagram/SchemaDiagram";
+import SnapShots from "./components/SnapShots";
 import TableList from "./components/TableList";
 import type { DbInfo, TableSchemaResponse } from "./types/db";
 
@@ -12,9 +13,9 @@ interface Snapshot {
 	snapshot_id: string;
 	name: string;
 	selected_tables: string[];
+	schemas: TableSchemaResponse;
+	nodeInfos: object;
 	mode: string;
-	viewport: any;
-	nodes: any[];
 }
 
 export default function App() {
@@ -24,11 +25,19 @@ export default function App() {
 	const [selectedTables, setSelectedTables] = useState<string[]>([]);
 	const [schemas, setSchemas] = useState<TableSchemaResponse>({});
 
-	// 스냅샷 관리
-	const [projectId, setProjectId] = useState<string | null>(null);
-	const [projectName, setProjectName] = useState<string>("Untitled Project");
-	const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-	const [activeSnapshotId, setActiveSnapshotId] = useState<string>("");
+	// 스냅샷 상태 관리
+	const [snapshots, setSnapshots] = useState<Snapshot[]>([
+		{
+			snapshot_id: "default",
+			name: "기본 스냅샷",
+			selected_tables: [],
+			schemas: {},
+			nodeInfos: {},
+			mode: "physical",
+		},
+	]);
+	const [activeSnapshotId, setActiveSnapshotId] = useState<string>("default");
+	const isRestoringSnapshot = useRef(false);
 
 	const fetchTables = async (info: DbInfo) => {
 		const res = await fetch("http://localhost:8000/tables", {
@@ -54,20 +63,104 @@ export default function App() {
 			}),
 		});
 
-		setSchemas(await res.json());
+		return await res.json();
 	};
 
 	const toggleTable = (table: string) => {
-		const updated = selectedTables.includes(table) ? selectedTables.filter((t) => t !== table) : [...selectedTables, table];
+		if (isRestoringSnapshot.current) return;
 
+		let updated: string[] = [];
+		if (selectedTables.includes(table)) {
+			updated = selectedTables.filter((t) => t !== table);
+			setSchemas((prev) => {
+				const newSchemas = { ...prev };
+				delete newSchemas[table];
+				return newSchemas;
+			});
+		} else {
+			updated = [...selectedTables, table];
+			fetchSchemas([table]).then((newSchemas: TableSchemaResponse) => {
+				setSchemas((prev) => ({ ...prev, ...newSchemas }));
+			});
+		}
 		setSelectedTables(updated);
-		if (updated.length >= 0) fetchSchemas(updated);
+	};
+
+	// 노드 변경 시 현재 스냅샷에 저장
+	const handleNodesChange = (newNodesInfo: object, mode: string) => {
+		if (isRestoringSnapshot.current) return;
+
+		setSnapshots((prev) =>
+			prev.map((snapshot) =>
+				snapshot.snapshot_id === activeSnapshotId
+					? {
+							...snapshot,
+							selected_tables: selectedTables,
+							schemas: schemas,
+							nodeInfos: newNodesInfo,
+							mode: mode,
+					  }
+					: snapshot
+			)
+		);
+	};
+
+	// 스냅샷 변경
+	const handleSnapshotChange = (snapshotId: string) => {
+		if (snapshotId === activeSnapshotId) return;
+
+		const snapshot = snapshots.find((s) => s.snapshot_id === snapshotId);
+		if (!snapshot) return;
+
+		isRestoringSnapshot.current = true;
+
+		setActiveSnapshotId(snapshotId);
+		setSelectedTables(snapshot.selected_tables);
+		setSchemas(snapshot.schemas);
+
+		setTimeout(() => {
+			isRestoringSnapshot.current = false;
+		}, 200);
+	};
+
+	// 새 스냅샷 추가
+	const handleAddSnapshot = () => {
+		const newSnapshot: Snapshot = {
+			snapshot_id: `snapshot_${Date.now()}`,
+			name: `스냅샷 ${snapshots.length + 1}`,
+			selected_tables: [],
+			schemas: {},
+			nodeInfos: {},
+			mode: "physical",
+		};
+
+		setSnapshots((prev) => [...prev, newSnapshot]);
+		setActiveSnapshotId(newSnapshot.snapshot_id);
+		setSelectedTables([]);
+		setSchemas({});
+	};
+
+	// 스냅샷 삭제
+	const handleDeleteSnapshot = (snapshotId: string) => {
+		if (snapshots.length <= 1) return;
+
+		setSnapshots((prev) => prev.filter((s) => s.snapshot_id !== snapshotId));
+
+		if (activeSnapshotId === snapshotId) {
+			const remainingSnapshots = snapshots.filter((s) => s.snapshot_id !== snapshotId);
+			if (remainingSnapshots.length > 0) {
+				handleSnapshotChange(remainingSnapshots[0].snapshot_id);
+			}
+		}
+	};
+
+	// 스냅샷 이름 변경
+	const handleRenameSnapshot = (snapshotId: string, newName: string) => {
+		setSnapshots((prev) => prev.map((snapshot) => (snapshot.snapshot_id === snapshotId ? { ...snapshot, name: newName } : snapshot)));
 	};
 
 	const [open, setOpen] = useState(true);
 	const [toggleControl, setToggleControl] = useState<boolean>(false);
-
-
 
 	return (
 		<div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 relative">
@@ -101,6 +194,15 @@ export default function App() {
 								</div>
 							</div>
 						</div>
+
+						<SnapShots
+							snapshots={snapshots}
+							activeSnapshotId={activeSnapshotId}
+							onSnapshotChange={handleSnapshotChange}
+							onAddSnapshot={handleAddSnapshot}
+							onDeleteSnapshot={handleDeleteSnapshot}
+							onRenameSnapshot={handleRenameSnapshot}
+						/>
 					</div>
 				</div>
 			</div>
@@ -109,9 +211,11 @@ export default function App() {
 				<div className="lg:col-span-3">
 					<SchemaDiagram
 						schemas={schemas}
+						nodeInfos={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.nodeInfos || {}}
 						toggleControl={toggleControl}
 						dbInfo={dbInfo}
 						selectedTables={selectedTables}
+						onNodesChange={handleNodesChange}
 					/>
 				</div>
 

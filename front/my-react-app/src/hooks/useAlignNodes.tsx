@@ -24,7 +24,7 @@ export function useAlignNodes() {
 		return { width, height };
 	};
 
-	const align2D = (spacing: number = 30) => {
+	const align2D = (spacing: number = 10, startX: number = 0, startY: number = 0) => {
 		const nodes = getNodes();
 		const zoom = getZoom();
 
@@ -80,7 +80,7 @@ export function useAlignNodes() {
 				bestColumn.width = Math.max(bestColumn.width, width);
 			} else {
 				// 적합한 컬럼이 없으면 새 컬럼 생성
-				const x = columns.length === 0 ? 0 : columns[columns.length - 1].x + columns[columns.length - 1].width + spacing;
+				const x = columns.length === 0 ? startX : columns[columns.length - 1].x + columns[columns.length - 1].width + spacing;
 				columns.push({
 					x,
 					width,
@@ -96,7 +96,7 @@ export function useAlignNodes() {
 			column.nodes.forEach(({ node, y }) => {
 				alignedNodes.push({
 					...node,
-					position: { x: column.x, y },
+					position: { x: column.x, y: startY + y },
 				});
 			});
 		});
@@ -104,11 +104,11 @@ export function useAlignNodes() {
 		setNodes(alignedNodes);
 
 		setTimeout(() => {
-			fitView({ padding: 0.1, duration: 300 });
+			fitView({ padding: 0.05, duration: 300 });
 		}, 0);
 	};
 
-	const alignX: (spacing?: number, startX?: number, startY?: number) => void = (spacing: number = 10, startX: number = 0, startY: number = 100) => {
+	const alignX: (spacing?: number, startX?: number, startY?: number) => void = (spacing: number = 10, startX: number = 0, startY: number = 0) => {
 		const nodes = getNodes();
 		const zoom = getZoom();
 		const alignedNodes: Node[] = [];
