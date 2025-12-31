@@ -14,8 +14,8 @@ interface Props {
 	selectedTables: string[];
 	initialNodes?: any[];
 	initialViewport?: any;
-	initialMode?: "physical" | "logical";
-	onNodesChange?: (nodes: any[], mode: string) => void;
+	initialMode: "physical" | "logical";
+	onNodesChange?: (nodes: any[], mode: "physical" | "logical") => void;
 }
 
 const nodeTypes = {
@@ -23,7 +23,7 @@ const nodeTypes = {
 };
 
 export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initialMode, onNodesChange }: Props) {
-	const [mode, setMode] = useState<"physical" | "logical">(initialMode || "physical");
+	const [mode, setMode] = useState<"physical" | "logical">("physical");
 	const { fitView } = useReactFlow();
 
 	const defaultViewport = { x: 0, y: 0, zoom: 1.5 };
@@ -50,8 +50,13 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 				};
 			});
 
-		//
-		const filteredNodes = nodes.filter((node) => Object.keys(schemas).includes(node.id));
+		// 기존 노드들도 현재 mode로 data.label 업데이트
+		const filteredNodes = nodes
+			.filter((node) => Object.keys(schemas).includes(node.id))
+			.map((node) => ({
+				...node,
+				data: { label: <TableNode name={node.id} schema={schemas[node.id]} mode={mode} /> },
+			}));
 
 		setNodes([...newNodes, ...filteredNodes]);
 
@@ -62,7 +67,7 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 
 	// 노드 position, data, 등 상태 저장
 	useEffect(() => {
-		if (onNodesChange && nodes.length > 0) {
+		if (onNodesChange) {
 			const newNodesInfo = nodes.reduce((acc, node) => {
 				acc[node.id] = { position: node.position };
 				return acc;
@@ -71,26 +76,14 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 		}
 	}, [nodes, mode]);
 
-	// const edges: Edge[] = useMemo(() => {
-	// 	const e: Edge[] = [];
-
-	// 	Object.entries(schemas).forEach(([tableName, schema]) => {
-	// 		schema.foreign_keys.forEach((fk) => {
-	// 			e.push({
-	// 				id: `${tableName}-${fk.referred_table}`,
-	// 				source: tableName,
-	// 				target: fk.referred_table,
-	// 			});
-	// 		});
-	// 	});
-
-	// 	return e;
-	// }, [schemas]);
+	useEffect(() => {
+		setMode(initialMode);
+	}, [initialMode]);
 
 	return (
-		<div className="bg-white rounded-lg shadow-lg p-4 h-screen">
+		<div className="bg-white rounded-lg p-4 h-full">
 			<div className="flex items-center justify-between mb-4">
-				<h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+				<h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2 pl-5">
 					<span className="text-purple-600">🗺️</span>
 					Schema Diagram
 				</h2>
@@ -111,7 +104,7 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 					</button>
 				</div>
 			</div>
-			<div className="w-full h-[calc(100%-4rem)] border border-gray-200 rounded-md">
+			<div className="w-full h-[calc(100%-3rem)] border border-gray-200 rounded-md">
 				<ReactFlow
 					nodes={nodes}
 					onNodesChange={onNodesChangeInternal}

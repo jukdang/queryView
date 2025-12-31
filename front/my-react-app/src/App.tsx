@@ -1,12 +1,8 @@
-import { faAngleDown, faAngleUp } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRef, useState } from "react";
 import { ReactFlowProvider } from "reactflow";
-import DbConnectionForm from "./components/DbConnectionForm";
 import FloatingBar from "./components/floatingBar";
 import SchemaDiagram from "./components/SchemaDiagram/SchemaDiagram";
-import SnapShots from "./components/SnapShots";
-import TableList from "./components/TableList";
+import Sidebar from "./layout/Sidebar";
 import type { DbInfo, TableSchemaResponse } from "./types/db";
 
 interface Snapshot {
@@ -15,7 +11,7 @@ interface Snapshot {
 	selected_tables: string[];
 	schemas: TableSchemaResponse;
 	nodeInfos: object;
-	mode: string;
+	mode: "physical" | "logical";
 }
 
 export default function App() {
@@ -39,7 +35,9 @@ export default function App() {
 	const [activeSnapshotId, setActiveSnapshotId] = useState<string>("default");
 	const isRestoringSnapshot = useRef(false);
 
+	const [tableLoading, setTableLoading] = useState(false);
 	const fetchTables = async (info: DbInfo) => {
+		setTableLoading(true);
 		const res = await fetch("http://localhost:8000/tables", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -51,6 +49,7 @@ export default function App() {
 		setTables(tables.map((t) => t.tables_en));
 		setTablesKr(tables.map((t) => t.tables_kr));
 		setDbInfo(info);
+		setTableLoading(false);
 	};
 
 	const fetchSchemas = async (selected: string[]) => {
@@ -87,7 +86,7 @@ export default function App() {
 	};
 
 	// 노드 변경 시 현재 스냅샷에 저장
-	const handleNodesChange = (newNodesInfo: object, mode: string) => {
+	const handleNodesChange = (newNodesInfo: any[], mode: "physical" | "logical") => {
 		if (isRestoringSnapshot.current) return;
 
 		setSnapshots((prev) =>
@@ -159,68 +158,111 @@ export default function App() {
 		setSnapshots((prev) => prev.map((snapshot) => (snapshot.snapshot_id === snapshotId ? { ...snapshot, name: newName } : snapshot)));
 	};
 
+	// JSON 저장
+	const handleSaveToFile = () => {
+		const data = {
+			dbInfo,
+			snapshots,
+			activeSnapshotId,
+		};
+
+		const jsonStr = JSON.stringify(data, null, 2);
+		const blob = new Blob([jsonStr], { type: "application/json" });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `schema-viewer-${new Date().toISOString().slice(0, 10)}.json`;
+		link.click();
+		URL.revokeObjectURL(url);
+	};
+
+	// JSON 불러오기
+	const handleLoadFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0];
+		if (!file) return;
+
+		const reader = new FileReader();
+		reader.onload = (e) => {
+			try {
+				const data = JSON.parse(e.target?.result as string);
+
+				if (data.dbInfo) setDbInfo(data.dbInfo);
+				if (data.snapshots) {
+					setSnapshots(data.snapshots);
+					// 테이블 목록 재구성
+					const allSelectedTables = new Set<string>();
+					data.snapshots.forEach((snapshot: Snapshot) => {
+						snapshot.selected_tables.forEach((table: string) => allSelectedTables.add(table));
+					});
+				}
+				if (data.activeSnapshotId) {
+					setActiveSnapshotId(data.activeSnapshotId);
+					const activeSnapshot = data.snapshots.find((s: Snapshot) => s.snapshot_id === data.activeSnapshotId);
+					if (activeSnapshot) {
+						setSelectedTables(activeSnapshot.selected_tables);
+						setSchemas(activeSnapshot.schemas);
+					}
+				}
+
+				alert("프로젝트를 성공적으로 불러왔습니다!");
+			} catch (error) {
+				alert("파일을 읽는 중 오류가 발생했습니다.");
+				console.error(error);
+			}
+		};
+		reader.readAsText(file);
+
+		// 같은 파일을 다시 선택할 수 있도록 리셋
+		event.target.value = "";
+	};
+
 	const [open, setOpen] = useState(true);
 	const [toggleControl, setToggleControl] = useState<boolean>(false);
 
 	return (
-		<div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 relative">
-			<div className="container mx-auto px-4 py-8">
-				<h1 className="text-4xl font-bold text-gray-800 mb-8">Database Schema Viewer</h1>
-
-				{/* flex dir col */}
-				<div className="flex flex-col">
-					<div className="bg-white mb-6 rounded-lg shadow-lg">
-						{/* toggle bar */}
-						<div
-							className={`relative flex justify-between text-gray-800 px-4 py-2 cursor-pointer mb-2 z-1000 rounded-t-lg shadow-md hover:bg-white transition-colors duration-200
-							`}
-							onClick={() => setOpen((o) => !o)}>
-							<h3 className="text-2xl font-bold">⚙️ Settings</h3>
-							<div className="flex items-center">
-								<FontAwesomeIcon icon={open ? faAngleDown : faAngleUp} />
-							</div>
-						</div>
-
-						<div
-							className={`pl-2 pr-2 transition-all duration-300 ${
-								open ? "max-h-[600px]" : "max-h-0"
-							} overflow-hidden transform translate-y-[-15px]`}>
-							<div className="flex flex-row mb-2 gap-6">
-								<div className="flex-1">
-									<DbConnectionForm onSubmit={fetchTables} />
-								</div>
-								<div className="flex-1">
-									<TableList tables={tables} tables_kr={tables_kr} selected={selectedTables} onChange={toggleTable} />
-								</div>
-							</div>
-						</div>
-
-						<SnapShots
-							snapshots={snapshots}
-							activeSnapshotId={activeSnapshotId}
-							onSnapshotChange={handleSnapshotChange}
-							onAddSnapshot={handleAddSnapshot}
-							onDeleteSnapshot={handleDeleteSnapshot}
-							onRenameSnapshot={handleRenameSnapshot}
-						/>
+		<>
+			<div className="flex flex-col h-screen border-t border-gray-300">
+				<div className="w-full h-16 bg-white text-gray-800 font-semibold text-lg border-b border-gray-200 shrink-0">
+					<div className="flex items-center h-full px-4">
+						<h2 className="cursor-pointer hover:text-blue-600 transition-colors" onClick={() => (window.location.href = "/")}>
+							Query View
+						</h2>
 					</div>
 				</div>
-			</div>
-
-			<ReactFlowProvider>
-				<div className="lg:col-span-3">
-					<SchemaDiagram
-						schemas={schemas}
-						nodeInfos={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.nodeInfos || {}}
-						toggleControl={toggleControl}
-						dbInfo={dbInfo}
+				<div className="flex flex-1 min-h-0">
+					<Sidebar
+						fetchTables={fetchTables}
+						tables={tables}
+						tables_kr={tables_kr}
 						selectedTables={selectedTables}
-						onNodesChange={handleNodesChange}
+						toggleTable={toggleTable}
+						snapshots={snapshots}
+						activeSnapshotId={activeSnapshotId}
+						onSnapshotChange={handleSnapshotChange}
+						onAddSnapshot={handleAddSnapshot}
+						onDeleteSnapshot={handleDeleteSnapshot}
+						onRenameSnapshot={handleRenameSnapshot}
+						handleSaveToFile={handleSaveToFile}
+						handleLoadFromFile={handleLoadFromFile}
+						tableLoading={tableLoading}
 					/>
-				</div>
+					<ReactFlowProvider>
+						<div className="w-full h-full">
+							<SchemaDiagram
+								schemas={schemas}
+								nodeInfos={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.nodeInfos || {}}
+								toggleControl={toggleControl}
+								dbInfo={dbInfo}
+								initialMode={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.mode || "physical"}
+								selectedTables={selectedTables}
+								onNodesChange={handleNodesChange}
+							/>
+						</div>
 
-				<FloatingBar setToggleControl={setToggleControl} />
-			</ReactFlowProvider>
-		</div>
+						<FloatingBar setToggleControl={setToggleControl} />
+					</ReactFlowProvider>
+				</div>
+			</div>
+		</>
 	);
 }

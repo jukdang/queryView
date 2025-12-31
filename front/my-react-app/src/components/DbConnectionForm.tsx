@@ -20,82 +20,77 @@ export default function DbConnectionForm({ onSubmit }: Props) {
 	};
 
 	return (
-		<div className="bg-white p-6">
-			<h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-				<span className="text-blue-600">🔌</span>
-				DB Connection
-			</h2>
-
-			<div className="space-y-4">
+		<div className="bg-white p-2">
+			<div className="space-y-2">
 				<div>
-					<label className="block text-sm font-medium text-gray-700 mb-1">Dialect</label>
+					<label className="block text-xs font-medium text-gray-700 mb-1">Dialect</label>
 					<select
 						name="dialect"
 						value={form.dialect}
 						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+						className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
 						<option value="mysql">MySQL</option>
 						<option value="postgresql">PostgreSQL</option>
 					</select>
 				</div>
 
-				<div className="grid grid-cols-2 gap-4">
+				<div className="grid grid-cols-2 gap-2">
 					<div>
-						<label className="block text-sm font-medium text-gray-700 mb-1">Host</label>
+						<label className="block text-xs font-medium text-gray-700 mb-1">Host</label>
 						<input
 							name="host"
 							value={form.host}
 							onChange={handleChange}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+							className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 						/>
 					</div>
 
 					<div>
-						<label className="block text-sm font-medium text-gray-700 mb-1">Port</label>
+						<label className="block text-xs font-medium text-gray-700 mb-1">Port</label>
 						<input
 							name="port"
 							value={form.port}
 							onChange={handleChange}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+							className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 						/>
 					</div>
 				</div>
 
 				<div>
-					<label className="block text-sm font-medium text-gray-700 mb-1">User</label>
+					<label className="block text-xs font-medium text-gray-700 mb-1">User</label>
 					<input
 						name="user"
 						value={form.user}
 						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+						className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 					/>
 				</div>
 
 				<div>
-					<label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+					<label className="block text-xs font-medium text-gray-700 mb-1">Password</label>
 					<input
 						name="password"
 						type="password"
 						value={form.password}
 						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+						className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 					/>
 				</div>
 
 				<div>
-					<label className="block text-sm font-medium text-gray-700 mb-1">Database</label>
+					<label className="block text-xs font-medium text-gray-700 mb-1">Database</label>
 					<input
 						name="database"
 						value={form.database}
 						onChange={handleChange}
-						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+						className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
 					/>
 				</div>
 			</div>
 
 			<button
 				onClick={() => onSubmit(form)}
-				className="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg">
+				className="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-sm text-white font-semibold py-2 px-3 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg">
 				Connect
 			</button>
 		</div>

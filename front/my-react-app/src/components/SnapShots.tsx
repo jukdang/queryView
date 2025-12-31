@@ -17,9 +17,20 @@ interface Props {
 	onDeleteSnapshot: (id: string) => void;
 	onRenameSnapshot: (id: string, name: string) => void;
 	onSnapshotChange: (id: string) => void;
+	handleSaveToFile: () => void;
+	handleLoadFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-const SnapShots = ({ snapshots, activeSnapshotId, onAddSnapshot, onDeleteSnapshot, onRenameSnapshot, onSnapshotChange }: Props) => {
+const SnapShots = ({
+	snapshots,
+	activeSnapshotId,
+	onAddSnapshot,
+	onDeleteSnapshot,
+	onRenameSnapshot,
+	onSnapshotChange,
+	handleSaveToFile,
+	handleLoadFromFile,
+}: Props) => {
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [editName, setEditName] = useState("");
 
@@ -42,20 +53,8 @@ const SnapShots = ({ snapshots, activeSnapshotId, onAddSnapshot, onDeleteSnapsho
 	};
 
 	return (
-		<div className="bg-white rounded-lg shadow-lg p-4">
-			<div className="flex items-center justify-between mb-4">
-				<h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-					<span className="text-purple-600">📸</span>
-					Snapshots
-				</h2>
-				<button
-					onClick={onAddSnapshot}
-					className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors flex items-center gap-2">
-					<FontAwesomeIcon icon={faPlus} />새 스냅샷
-				</button>
-			</div>
-
-			<div className="space-y-2">
+		<>
+			<div className="space-y-2 overflow-y-auto max-h-128">
 				{snapshots.map((snapshot) => (
 					<div
 						key={snapshot.snapshot_id}
@@ -84,9 +83,8 @@ const SnapShots = ({ snapshots, activeSnapshotId, onAddSnapshot, onDeleteSnapsho
 								) : (
 									<div>
 										<h3 className="font-semibold text-gray-800">{snapshot.name}</h3>
-										<p className="text-sm text-gray-600">
-											테이블: {snapshot.selected_tables.length}개 | 모드: {snapshot.mode}
-										</p>
+										<p className="text-sm text-gray-600">테이블: {snapshot.selected_tables.length}개</p>
+										<p className="text-sm text-gray-600">모드: {snapshot.mode}</p>
 									</div>
 								)}
 							</div>
@@ -107,7 +105,32 @@ const SnapShots = ({ snapshots, activeSnapshotId, onAddSnapshot, onDeleteSnapsho
 					</div>
 				))}
 			</div>
-		</div>
+
+			<div className="items-center justify-between mb-4 grid grid-cols-4 gap-2">
+				<button
+					onClick={onAddSnapshot}
+					className="col-span-2 mt-4 bg-blue-600 hover:bg-blue-700 text-sm text-white font-semibold py-2 px-3 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg">
+					<FontAwesomeIcon icon={faPlus} className="mr-1" />
+					New
+				</button>
+				<button
+					onClick={(e) => {
+						e.stopPropagation();
+						handleSaveToFile();
+					}}
+					className="mt-4 px-3 py-2 text-sm bg-amber-600 text-white hover:bg-amber-700 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg"
+					title="프로젝트 저장">
+					Save
+				</button>
+				<label
+					className="mt-4 px-3 py-2 text-sm bg-amber-600 text-white hover:bg-amber-700 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg"
+					title="프로젝트 불러오기"
+					onClick={(e) => e.stopPropagation()}>
+					Load
+					<input type="file" accept=".json" onChange={handleLoadFromFile} className="hidden" />
+				</label>
+			</div>
+		</>
 	);
 };
 

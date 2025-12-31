@@ -90,15 +90,18 @@ export function useAlignNodes() {
 			}
 		});
 
-		// 최종 위치 설정
+		// 최종 위치 설정 - 각 컬럼의 실제 x 위치 재계산
+		let currentX = startX;
 		const alignedNodes: Node[] = [];
 		columns.forEach((column) => {
 			column.nodes.forEach(({ node, y }) => {
 				alignedNodes.push({
 					...node,
-					position: { x: column.x, y: startY + y },
+					position: { x: currentX, y: startY + y },
 				});
 			});
+			// 다음 컬럼은 현재 컬럼의 최대 width + spacing만큼 떨어진 곳에 배치
+			currentX += column.width + spacing;
 		});
 
 		setNodes(alignedNodes);

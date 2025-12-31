@@ -7,6 +7,7 @@ interface Props {
 }
 
 export default function TableNode({ name, schema, mode }: Props) {
+	console.log(schema, mode);
 	return (
 		<>
 			{/* Physical Model */}
