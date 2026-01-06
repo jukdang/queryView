@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ReactFlow, { Controls, useNodesState, useReactFlow } from "reactflow";
+import ReactFlow, { Controls, MarkerType, useEdgesState, useNodesState, useReactFlow, type Edge } from "reactflow";
 import "reactflow/dist/style.css";
 import ResizableNodeSelected from "./ResizableNodeSelected";
 import TableNode from "./TableNode";
@@ -9,13 +9,12 @@ import type { TableSchemaResponse } from "../../types/db";
 interface Props {
 	schemas: TableSchemaResponse;
 	toggleControl: boolean;
-	nodeInfos: object;
-	dbInfo: any;
+	nodeInfos: Record<string, { position: { x: number; y: number } }>;
 	selectedTables: string[];
-	initialNodes?: any[];
-	initialViewport?: any;
+	initialNodes?: object[];
+	initialViewport?: object;
 	initialMode: "physical" | "logical";
-	onNodesChange?: (nodes: any[], mode: "physical" | "logical") => void;
+	onNodesChange?: (nodes: Record<string, { position: { x: number; y: number } }>, mode: "physical" | "logical") => void;
 }
 
 const nodeTypes = {
@@ -28,6 +27,7 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 
 	const defaultViewport = { x: 0, y: 0, zoom: 1.5 };
 	const [nodes, setNodes, onNodesChangeInternal] = useNodesState([]);
+	const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
 	// 스키마 변경 시 기본 노드 생성 (스냅샷 데이터가 없을 때)
 	useEffect(() => {
@@ -63,12 +63,51 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 		setTimeout(() => {
 			fitView({ padding: 0.2, duration: 300 });
 		}, 100);
+
+		const newEdges: Edge[] = [];
+		const edgeIdSet = new Set<string>();
+
+		Object.entries(schemas).forEach(([tableName, schema]) => {
+			const columns = mode === "physical" ? schema.physical : schema.logical;
+
+			columns.forEach((column) => {
+				if (column.fk && column.fk_info) {
+					const fk_info = column.fk_info;
+
+					// 참조 테이블이 현재 schemas에 포함되어 있는지 확인
+					if (fk_info && schemas[fk_info.referred_table]) {
+						const edgeId = `${tableName}-${fk_info.referred_table}`;
+
+						// 중복 edge 방지
+						if (!edgeIdSet.has(edgeId)) {
+							edgeIdSet.add(edgeId);
+							newEdges.push({
+								id: edgeId,
+								source: tableName,
+								target: fk_info.referred_table,
+								type: "smoothstep",
+								animated: false,
+								style: { stroke: "#6366f1", strokeWidth: 2 },
+								markerEnd: {
+									type: MarkerType.ArrowClosed,
+									color: "#6366f1",
+									width: 10,
+									height: 10,
+								},
+							});
+						}
+					}
+				}
+			});
+		});
+
+		setEdges(newEdges);
 	}, [schemas, mode]);
 
 	// 노드 position, data, 등 상태 저장
 	useEffect(() => {
 		if (onNodesChange) {
-			const newNodesInfo = nodes.reduce((acc, node) => {
+			const newNodesInfo = nodes.reduce((acc: Record<string, { position: { x: number; y: number } }>, node) => {
 				acc[node.id] = { position: node.position };
 				return acc;
 			}, {});
@@ -107,7 +146,9 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 			<div className="w-full h-[calc(100%-3rem)] border border-gray-200 rounded-md">
 				<ReactFlow
 					nodes={nodes}
+					edges={edges}
 					onNodesChange={onNodesChangeInternal}
+					onEdgesChange={onEdgesChange}
 					nodeTypes={nodeTypes}
 					proOptions={{ hideAttribution: true }}
 					defaultViewport={defaultViewport}

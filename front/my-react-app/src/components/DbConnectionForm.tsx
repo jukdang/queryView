@@ -29,8 +29,9 @@ export default function DbConnectionForm({ onSubmit }: Props) {
 						value={form.dialect}
 						onChange={handleChange}
 						className="w-full px-2 py-1 border text-xs border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-						<option value="mysql">MySQL</option>
+						<option value="mysql+pymysql">MySQL</option>
 						<option value="postgresql">PostgreSQL</option>
+						<option value="mysql+pymysql">MariaDB</option>
 					</select>
 				</div>
 

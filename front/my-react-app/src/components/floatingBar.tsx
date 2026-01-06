@@ -1,7 +1,6 @@
 import { faLeftRight, faSliders, faUpDownLeftRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { toPng } from "html-to-image";
-import { useState } from "react";
 import { getNodesBounds, getViewportForBounds, useReactFlow } from "reactflow";
 import { useAlignNodes } from "../hooks/useAlignNodes";
 
@@ -17,13 +16,12 @@ const imageWidth: number = 1024;
 const imageHeight: number = 768;
 
 interface FloatingBarProps {
-	setToggleControl?: (value: boolean) => void;
+	setToggleControl?: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const FloatingBar = ({ setToggleControl }: FloatingBarProps) => {
 	const { getNodes } = useReactFlow();
 	const { alignX, align2D } = useAlignNodes();
-	const [isCollapsed, setIsCollapsed] = useState(false);
 
 	const reactFlowToPng = () => {
 		const nodesBounds = getNodesBounds(getNodes());
@@ -87,7 +85,7 @@ const FloatingBar = ({ setToggleControl }: FloatingBarProps) => {
 			</button>
 
 			<button
-				onClick={() => setToggleControl && setToggleControl((prev) => !prev)}
+				onClick={() => setToggleControl && setToggleControl((prev: boolean) => !prev)}
 				className="relative text-gray-600 hover:text-gray-800 my-2 transition-transform duration-200 ease-in-out hover:scale-110 rounded-full group">
 				<FontAwesomeIcon icon={faSliders} />
 				<span className="absolute right-full mr-2 top-1/2 -translate-y-1/2 px-3 py-1.5 bg-gray-800 text-white text-sm rounded-md whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none">

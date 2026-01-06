@@ -13,9 +13,6 @@ export function useAlignNodes() {
 			const rect = nodeElement.getBoundingClientRect();
 			width = rect.width / zoom;
 			height = rect.height / zoom;
-		} else if (node.measured?.width && node.measured?.height) {
-			width = node.measured.width;
-			height = node.measured.height;
 		} else if (node.width && node.height) {
 			width = node.width;
 			height = node.height;
@@ -24,7 +21,7 @@ export function useAlignNodes() {
 		return { width, height };
 	};
 
-	const align2D = (spacing: number = 10, startX: number = 0, startY: number = 0) => {
+	const align2D = (spacing: number = 30, startX: number = 0, startY: number = 0) => {
 		const nodes = getNodes();
 		const zoom = getZoom();
 
@@ -111,7 +108,7 @@ export function useAlignNodes() {
 		}, 0);
 	};
 
-	const alignX: (spacing?: number, startX?: number, startY?: number) => void = (spacing: number = 10, startX: number = 0, startY: number = 0) => {
+	const alignX: (spacing?: number, startX?: number, startY?: number) => void = (spacing: number = 30, startX: number = 0, startY: number = 0) => {
 		const nodes = getNodes();
 		const zoom = getZoom();
 		const alignedNodes: Node[] = [];

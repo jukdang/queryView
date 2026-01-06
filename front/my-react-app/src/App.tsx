@@ -10,7 +10,7 @@ interface Snapshot {
 	name: string;
 	selected_tables: string[];
 	schemas: TableSchemaResponse;
-	nodeInfos: object;
+	nodeInfos: Record<string, { position: { x: number; y: number } }>;
 	mode: "physical" | "logical";
 }
 
@@ -86,7 +86,7 @@ export default function App() {
 	};
 
 	// 노드 변경 시 현재 스냅샷에 저장
-	const handleNodesChange = (newNodesInfo: any[], mode: "physical" | "logical") => {
+	const handleNodesChange = (newNodesInfo: Record<string, { position: { x: number; y: number } }>, mode: "physical" | "logical") => {
 		if (isRestoringSnapshot.current) return;
 
 		setSnapshots((prev) =>
@@ -216,7 +216,6 @@ export default function App() {
 		event.target.value = "";
 	};
 
-	const [open, setOpen] = useState(true);
 	const [toggleControl, setToggleControl] = useState<boolean>(false);
 
 	return (
@@ -252,7 +251,6 @@ export default function App() {
 								schemas={schemas}
 								nodeInfos={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.nodeInfos || {}}
 								toggleControl={toggleControl}
-								dbInfo={dbInfo}
 								initialMode={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.mode || "physical"}
 								selectedTables={selectedTables}
 								onNodesChange={handleNodesChange}

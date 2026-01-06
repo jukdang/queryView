@@ -6,7 +6,7 @@ interface Snapshot {
 	snapshot_id: string;
 	name: string;
 	selected_tables: string[];
-	schemas: any;
+	schemas: object;
 	mode: string;
 }
 
