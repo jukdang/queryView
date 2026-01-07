@@ -11,42 +11,72 @@ export default function TableNode({ name, schema, mode }: Props) {
 	console.log(schema, mode);
 	return (
 		<>
-			{/* 🔹 DEFAULT TARGET */}
-			<Handle type="target" position={Position.Left} id="__default_target__" />
-
-			{/* 🔹 DEFAULT SOURCE */}
-			<Handle type="source" position={Position.Right} id="__default_source__" />
-
 			{/* Physical Model */}
 			{mode === "physical" && (
 				<>
-					<h3 className="text-sm font-bold text-gray-800 mb-2 truncate">{name}</h3>
-					<div className="border border-gray-200 rounded p-2 bg-gray-50 ">
-						<div className="overflow-x-auto">
-							<table className="w-full text-[10px]">
-								<thead>
-									<tr className="bg-gray-200 text-gray-700">
-										<th className="px-1 py-0.5 text-left font-semibold min-w-[80px]">Name</th>
-										<th className="px-1 py-0.5 text-left font-semibold w-20">Type</th>
-										<th className="px-1 py-0.5 text-center font-semibold w-6">PK</th>
-										<th className="px-1 py-0.5 text-center font-semibold w-6">FK</th>
-										<th className="px-1 py-0.5 text-center font-semibold w-6">AI</th>
-										<th className="px-1 py-0.5 text-center font-semibold w-6">Null</th>
-									</tr>
-								</thead>
-								<tbody className="bg-white">
+					<h3 className="text-sm font-bold text-gray-800 truncate p-1">{name}</h3>
+					<div className="border-t border-gray-200 bg-gray-50 overflow-visible">
+						<div className="overflow-visible">
+							<div className="w-full text-[10px]">
+								{/* Header */}
+								<div className="flex bg-gray-200 text-gray-700">
+									<div className="px-1 py-0.5 text-left font-semibold min-w-[80px] flex-1">Name</div>
+									<div className="px-1 py-0.5 text-left font-semibold w-20">Type</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-6">PK</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-6">FK</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-6">AI</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-6">Null</div>
+								</div>
+								{/* Body */}
+								<div className="bg-white">
 									{schema.physical.map((col) => (
-										<tr key={col.name} className="border-b border-gray-100 hover:bg-blue-50">
-											<td className="px-1 py-0.5 font-medium text-gray-800 truncate">{col.name}</td>
-											<td className="px-1 py-0.5 text-gray-600 truncate">{col.type}</td>
-											<td className="px-1 py-0.5 text-center">{col.pk ? "✔" : ""}</td>
-											<td className="px-1 py-0.5 text-center">{col.fk ? "✔" : ""}</td>
-											<td className="px-1 py-0.5 text-center">{col.ai ? "✔" : ""}</td>
-											<td className="px-1 py-0.5 text-center">{col.nullable ? "✔" : ""}</td>
-										</tr>
+										<div key={col.name} className="flex border-b border-gray-100 hover:bg-blue-50 relative">
+											{/* 좌측 handles */}
+											{col.pk && (
+												<Handle
+													type="target"
+													position={Position.Left}
+													id={`${col.name}-left-target`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-left-[2px] !transform-none"
+												/>
+											)}
+											{col.fk && (
+												<Handle
+													type="source"
+													position={Position.Left}
+													id={`${col.name}-left-source`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-left-[1px] !transform-none"
+												/>
+											)}
+
+											<div className="px-1 py-0.5 font-medium text-gray-800 truncate min-w-[80px] flex-1">{col.name}</div>
+											<div className="px-1 py-0.5 text-gray-600 truncate w-20">{col.type}</div>
+											<div className="px-1 py-0.5 text-center w-6">{col.pk ? "✔" : ""}</div>
+											<div className="px-1 py-0.5 text-center w-6">{col.fk ? "✔" : ""}</div>
+											<div className="px-1 py-0.5 text-center w-6">{col.ai ? "✔" : ""}</div>
+											<div className="px-1 py-0.5 text-center w-6">{col.nullable ? "✔" : ""}</div>
+
+											{/* 우측 handles */}
+											{col.pk && (
+												<Handle
+													type="target"
+													position={Position.Right}
+													id={`${col.name}-right-target`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-right-[2px] !transform-none"
+												/>
+											)}
+											{col.fk && (
+												<Handle
+													type="source"
+													position={Position.Right}
+													id={`${col.name}-right-source`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-right-[1px] !transform-none"
+												/>
+											)}
+										</div>
 									))}
-								</tbody>
-							</table>
+								</div>
+							</div>
 						</div>
 					</div>
 				</>
@@ -55,33 +85,82 @@ export default function TableNode({ name, schema, mode }: Props) {
 			{/* Logical Model */}
 			{mode === "logical" && (
 				<>
-					<h3 className="text-sm font-bold text-gray-800 mb-2 truncate">
-						<input className="w-full" defaultValue={schema.logical[0]?.table_comment || "N/A"}></input>
+					<h3 className="text-sm font-bold text-gray-800 truncate p-1">
+						<input
+							className="w-full"
+							defaultValue={schema.logical[0]?.table_comment || "N/A"}
+							onKeyDown={(e) => {
+								if (e.key === "Enter") {
+									e.currentTarget.blur();
+								}
+							}}></input>
 					</h3>
-					<div className="border border-gray-200 rounded p-2 bg-gray-50">
-						<div className="overflow-x-auto">
-							<table className="w-full text-[10px]">
-								<thead>
-									<tr className="bg-gray-200 text-gray-700">
-										{/* <th className="px-1 py-0.5 text-left font-semibold">Name</th> */}
-										<th className="px-1 py-0.5 text-left font-semibold">Name</th>
-										<th className="px-1 py-0.5 text-center font-semibold w-6">PK</th>
-										<th className="px-1 py-0.5 text-center font-semibold w-6">FK</th>
-									</tr>
-								</thead>
-								<tbody className="bg-white">
+					<div className="border-t border-gray-200 bg-gray-50 overflow-visible">
+						<div className="overflow-visible">
+							<div className="w-full text-[10px]">
+								{/* Header */}
+								<div className="flex bg-gray-200 text-gray-700">
+									{/* <div className="px-1 py-0.5 text-left font-semibold">Name</div> */}
+									<div className="px-1 py-0.5 text-left font-semibold flex-1">Name</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-6">PK</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-6">FK</div>
+								</div>
+								{/* Body */}
+								<div className="bg-white">
 									{schema.logical.map((col) => (
-										<tr key={col.name} className="border-b border-gray-100 hover:bg-blue-50">
-											{/* <td className="px-1 py-0.5 font-medium text-gray-800 truncate min-w-[80px]">{col.name}</td> */}
-											<td className="px-1 py-0.5 text-gray-600 truncate min-w-[100px]">
-												<input defaultValue={col.comment}></input>
-											</td>
-											<td className="px-1 py-0.5 text-center">{col.pk ? "🔑" : ""}</td>
-											<td className="px-1 py-0.5 text-center">{col.fk ? "🔗" : ""}</td>
-										</tr>
+										<div key={col.name} className="flex border-b border-gray-100 hover:bg-blue-50 relative">
+											{/* 좌측 handles */}
+											{col.pk && (
+												<Handle
+													type="target"
+													position={Position.Left}
+													id={`${col.name}-left-target`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-left-[2px] !transform-none"
+												/>
+											)}
+											{col.fk && (
+												<Handle
+													type="source"
+													position={Position.Left}
+													id={`${col.name}-left-source`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-left-[1px] !transform-none"
+												/>
+											)}
+
+											{/* <div className="px-1 py-0.5 font-medium text-gray-800 truncate min-w-[80px]">{col.name}</div> */}
+											<div className="px-1 py-0.5 text-gray-600 truncate min-w-[100px] flex-1">
+												<input
+													defaultValue={col.comment}
+													onKeyDown={(e) => {
+														if (e.key === "Enter") {
+															e.currentTarget.blur();
+														}
+													}}></input>
+											</div>
+											<div className="px-1 py-0.5 text-center w-6">{col.pk ? "🔑" : ""}</div>
+											<div className="px-1 py-0.5 text-center w-6">{col.fk ? "🔗" : ""}</div>
+
+											{/* 우측 handles */}
+											{col.pk && (
+												<Handle
+													type="target"
+													position={Position.Right}
+													id={`${col.name}-right-target`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-right-[2px] !transform-none"
+												/>
+											)}
+											{col.fk && (
+												<Handle
+													type="source"
+													position={Position.Right}
+													id={`${col.name}-right-source`}
+													className="!invisible !h-full !bg-gray-900 !rounded-none !border-0 !top-0 !-right-[1px] !transform-none"
+												/>
+											)}
+										</div>
 									))}
-								</tbody>
-							</table>
+								</div>
+							</div>
 						</div>
 					</div>
 				</>

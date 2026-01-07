@@ -85,6 +85,8 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 								id: edgeId,
 								source: tableName,
 								target: fk_info.referred_table,
+								sourceHandle: `${column.name}-right-source`,
+								targetHandle: `${fk_info.referred_column}-left-target`,
 								type: "smoothstep",
 								animated: false,
 								style: { stroke: "#6366f1", strokeWidth: 2 },
@@ -104,8 +106,53 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 		setEdges(newEdges);
 	}, [schemas, mode]);
 
-	// 노드 position, data, 등 상태 저장
+	// 노드 위치에 따라 edge 위치 재조정
 	useEffect(() => {
+		if (edges.length === 0 || nodes.length === 0) return;
+
+		const updatedEdges = edges.map((edge) => {
+			const sourceNode = nodes.find((n) => n.id === edge.source);
+			const targetNode = nodes.find((n) => n.id === edge.target);
+
+			if (!sourceNode || !targetNode) return edge;
+
+			// source 노드가 target 노드보다 왼쪽에 있는지 확인
+			const sourceIsLeft = sourceNode.position.x < targetNode.position.x;
+
+			// 원래의 column name 추출 (edge.id 또는 sourceHandle/targetHandle에서)
+			const sourceHandleName = edge.sourceHandle?.replace(/-left-source|-right-source/g, "") || "";
+			const targetHandleName = edge.targetHandle?.replace(/-left-target|-right-target/g, "") || "";
+
+			return {
+				...edge,
+				sourceHandle: sourceIsLeft ? `${sourceHandleName}-right-source` : `${sourceHandleName}-left-source`,
+				targetHandle: sourceIsLeft ? `${targetHandleName}-left-target` : `${targetHandleName}-right-target`,
+			};
+		});
+
+		// 변경사항이 있을 때만 업데이트
+		const hasChanges = updatedEdges.some(
+			(edge, idx) => edge.sourceHandle !== edges[idx].sourceHandle || edge.targetHandle !== edges[idx].targetHandle
+		);
+
+		if (hasChanges) {
+			setEdges(updatedEdges);
+		}
+	}, [nodes, edges, onEdgesChange]);
+
+	// 노드 position, data, 등 상태 저장 (mode 변경 시에만)
+	useEffect(() => {
+		if (onNodesChange && nodes.length > 0) {
+			const newNodesInfo = nodes.reduce((acc: Record<string, { position: { x: number; y: number } }>, node) => {
+				acc[node.id] = { position: node.position };
+				return acc;
+			}, {});
+			onNodesChange(newNodesInfo, mode);
+		}
+	}, [mode]);
+
+	// 노드 드래그가 끝났을 때 위치 저장
+	const handleNodeDragStop = () => {
 		if (onNodesChange) {
 			const newNodesInfo = nodes.reduce((acc: Record<string, { position: { x: number; y: number } }>, node) => {
 				acc[node.id] = { position: node.position };
@@ -113,7 +160,7 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 			}, {});
 			onNodesChange(newNodesInfo, mode);
 		}
-	}, [nodes, mode]);
+	};
 
 	useEffect(() => {
 		setMode(initialMode);
@@ -149,6 +196,7 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 					edges={edges}
 					onNodesChange={onNodesChangeInternal}
 					onEdgesChange={onEdgesChange}
+					onNodeDragStop={handleNodeDragStop}
 					nodeTypes={nodeTypes}
 					proOptions={{ hideAttribution: true }}
 					defaultViewport={defaultViewport}
