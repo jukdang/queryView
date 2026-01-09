@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "electron": "electron .",
-	"electron-build": "npm run build && electron-builder"
+    "electron-build": "npm run build && electron-builder"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.1.0",
@@ -18,6 +18,7 @@
     "@fortawesome/react-fontawesome": "^3.1.1",
     "@tailwindcss/vite": "^4.1.17",
     "html-to-image": "^1.11.13",
+    "node-sql-parser": "^5.3.13",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.11.0",
@@ -42,18 +43,18 @@
     "vite": "^7.2.4"
   },
   "build": {
-	"appId": "com.queryview.app",
-	"productName": "QueryView",
-	"asar": true,
-	"files": [
-	  "electron/**/*",
-	  "dist/**/*"
-	],
-	"directories": {
-	  "output": "dist_electron"
-	},
-	"win": {
-	  "target": "nsis"
-	}
-}
+    "appId": "com.queryview.app",
+    "productName": "QueryView",
+    "asar": true,
+    "files": [
+      "electron/**/*",
+      "dist/**/*"
+    ],
+    "directories": {
+      "output": "dist_electron"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
 }

@@ -20,6 +20,7 @@ export default function App() {
 	const [tables_kr, setTablesKr] = useState<string[]>([]);
 	const [selectedTables, setSelectedTables] = useState<string[]>([]);
 	const [schemas, setSchemas] = useState<TableSchemaResponse>({});
+	const [schemasMem, setSchemasMem] = useState<TableSchemaResponse>({});
 
 	// 스냅샷 상태 관리
 	const [snapshots, setSnapshots] = useState<Snapshot[]>([
@@ -53,16 +54,46 @@ export default function App() {
 	};
 
 	const fetchSchemas = async (selected: string[]) => {
+		const filteredSelected = selected.filter((table) => !Object.keys(schemasMem).includes(table));
+
+		// 메모리에 있는 스키마 가져오기
+		const cachedSchemas: TableSchemaResponse = {};
+		selected.forEach((table) => {
+			if (schemasMem[table]) {
+				cachedSchemas[table] = schemasMem[table];
+			}
+		});
+
+		// 새로 불러올 테이블이 없으면 캐시된 것만 반환
+		if (filteredSelected.length === 0) {
+			return cachedSchemas;
+		}
+
+		// 새로운 테이블만 API 호출
 		const res = await fetch("http://localhost:8000/table-schema", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
 				...dbInfo,
-				table_names: selected,
+				table_names: filteredSelected,
 			}),
 		});
 
-		return await res.json();
+		const newSchemas: TableSchemaResponse = await res.json();
+
+		// 메모리에 새로 불러온 스키마 저장
+		setSchemasMem((prev) => ({ ...prev, ...newSchemas }));
+
+		// 캐시된 것과 새로 불러온 것 병합
+		const mergedSchemas = { ...cachedSchemas, ...newSchemas };
+
+		return mergedSchemas;
+	};
+
+	const addSchemaToMemory = (newSchemas: TableSchemaResponse, newTablesKr: string[], newTablesEn: string[]) => {
+		setSchemasMem((prev) => ({ ...prev, ...newSchemas }));
+		setTables((prev) => Array.from(new Set([...prev, ...newTablesEn])));
+		setTablesKr((prev) => Array.from(new Set([...prev, ...newTablesKr])));
 	};
 
 	const toggleTable = (table: string) => {
@@ -244,6 +275,7 @@ export default function App() {
 						handleSaveToFile={handleSaveToFile}
 						handleLoadFromFile={handleLoadFromFile}
 						tableLoading={tableLoading}
+						addSchemaToMemory={addSchemaToMemory}
 					/>
 					<ReactFlowProvider>
 						<div className="w-full h-full">

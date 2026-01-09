@@ -20,6 +20,7 @@ interface SidebarProps {
 	handleSaveToFile: () => void;
 	handleLoadFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
 	tableLoading: boolean;
+	addSchemaToMemory: (newSchemas: Record<string, any>, newTablesKr: string[], newTablesEn: string[]) => void;
 }
 
 const Sidebar = ({
@@ -37,6 +38,7 @@ const Sidebar = ({
 	handleSaveToFile,
 	handleLoadFromFile,
 	tableLoading,
+	addSchemaToMemory,
 }: SidebarProps) => {
 	const [snbOpen, setSnbOpen] = useState(true);
 	const [dbConnectionOpen, setDbConnectionOpen] = useState(true);
@@ -89,6 +91,7 @@ const Sidebar = ({
 									selected={selectedTables}
 									onChange={toggleTable}
 									tableLoading={tableLoading}
+									addSchemaToMemory={addSchemaToMemory}
 								/>
 							</div>
 						</div>
