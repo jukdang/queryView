@@ -9,8 +9,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+	"clean": "rimraf dist_electron",
     "electron": "electron .",
-    "electron-build": "npm run build && electron-builder"
+    "electron-build": "npm run clean && npm run build && electron-builder"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.1.0",
@@ -57,6 +58,7 @@
     },
     "win": {
       "target": "nsis"
-    }
+    },
+	"mac": null
   }
 }

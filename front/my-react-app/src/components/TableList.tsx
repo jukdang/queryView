@@ -1,7 +1,6 @@
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
-import styled from "styled-components";
 import SQLModal from "./SQLModal";
 
 interface Props {
@@ -9,11 +8,10 @@ interface Props {
 	tables_kr: string[];
 	selected: string[];
 	onChange: (table: string) => void;
-	tableLoading?: boolean;
 	addSchemaToMemory: (newSchemas: Record<string, any>, newTablesKr: string[], newTablesEn: string[]) => void;
 }
 
-const TableList = ({ tables, tables_kr, selected, onChange, tableLoading, addSchemaToMemory }: Props) => {
+const TableList = ({ tables, tables_kr, selected, onChange, addSchemaToMemory }: Props) => {
 	const [toggleLanguage, setToggleLanguage] = useState(false);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	return (
@@ -81,28 +79,5 @@ const TableList = ({ tables, tables_kr, selected, onChange, tableLoading, addSch
 		</>
 	);
 };
-
-const LoadingDotsStyle = styled.span`
-	&::after {
-		display: inline;
-		content: "";
-		animation: loadingDots 1.5s steps(3, end) infinite;
-	}
-
-	@keyframes loadingDots {
-		0% {
-			content: "";
-		}
-		25% {
-			content: ".";
-		}
-		50% {
-			content: "..";
-		}
-		80% {
-			content: "...";
-		}
-	}
-`;
 
 export default TableList;

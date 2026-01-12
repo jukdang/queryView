@@ -1,6 +1,6 @@
 import { faClose } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Parser } from "node-sql-parser";
+import { Parser, type AST } from "node-sql-parser";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { LogicalColumn, PhysicalColumn, TableSchemaResponse } from "../types/db";
@@ -53,9 +53,7 @@ const SQLModal = ({ setIsModalOpen, addSchemaToMemory }: SQLModalProps) => {
 
 		try {
 			// SQL을 파싱 (PostgreSQL 먼저 시도, 실패하면 MySQL)
-			let ast: any;
-
-			ast = parser.astify(sql, { database: dbType });
+			const ast: AST | AST[] = parser.astify(sql, { database: dbType });
 
 			const statements = Array.isArray(ast) ? ast : [ast];
 

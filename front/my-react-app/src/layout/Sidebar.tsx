@@ -90,7 +90,6 @@ const Sidebar = ({
 									tables_kr={tables_kr}
 									selected={selectedTables}
 									onChange={toggleTable}
-									tableLoading={tableLoading}
 									addSchemaToMemory={addSchemaToMemory}
 								/>
 							</div>
