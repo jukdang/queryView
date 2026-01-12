@@ -1,7 +1,7 @@
 {
-  "name": "my-react-app",
+  "name": "query-view",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -49,6 +49,12 @@
     "appId": "com.queryview.app",
     "productName": "QueryView",
     "asar": true,
+	"extraResources": [
+		{
+		  "from": "../../server/dist/main.exe",
+		  "to": "backend/fastapi-server.exe"
+		}
+	  ],
     "files": [
       "electron/**/*",
       "dist/**/*"
@@ -57,6 +63,7 @@
       "output": "dist_electron"
     },
     "win": {
+	  "icon": "electron/electron.ico",
       "target": "nsis"
     },
 	"mac": null

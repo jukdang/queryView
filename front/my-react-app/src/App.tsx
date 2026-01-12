@@ -16,7 +16,7 @@ interface Snapshot {
 }
 
 export default function App() {
-	const [dbInfo, setDbInfo] = useState<DbInfo | null>(null);
+	const [dbInfo, setDbInfo] = useState<DbInfo | undefined>(undefined);
 	const [tables, setTables] = useState<string[]>([]);
 	const [tables_kr, setTablesKr] = useState<string[]>([]);
 	const [selectedTables, setSelectedTables] = useState<string[]>([]);
@@ -349,6 +349,7 @@ export default function App() {
 						handleLoadFromFile={handleLoadFromFile}
 						tableLoading={tableLoading}
 						addSchemaToMemory={addSchemaToMemory}
+						dbInfo={dbInfo}
 					/>
 					<ReactFlowProvider>
 						<div className="w-full h-full">

@@ -288,3 +288,7 @@ def load_project(project_id: str):
 		
 	return project_data
 
+
+if __name__ == "__main__":
+	import uvicorn
+	uvicorn.run(app, host="0.0.0.0", port=8000)

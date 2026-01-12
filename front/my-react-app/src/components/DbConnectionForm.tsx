@@ -1,21 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import type { DbInfo } from "../types/db";
 
 interface Props {
 	onSubmit: (info: DbInfo) => void;
 	tableLoading?: boolean;
+	dbInfo?: DbInfo;
 }
 
-export default function DbConnectionForm({ onSubmit, tableLoading }: Props) {
+export default function DbConnectionForm({ onSubmit, tableLoading, dbInfo }: Props) {
 	const [form, setForm] = useState<DbInfo>({
-		dialect: "postgresql",
-		host: "121.180.117.237",
-		port: "5432",
-		user: "postgres",
-		password: "theimc#10!",
-		database: "JNTP_AI_2025",
+		dialect: "", //"postgresql",
+		host: "", //"121.180.117.237",
+		port: "", //"5432",
+		user: "", //"postgres",
+		password: "", // "theimc#10!",
+		database: "", // "JNTP_AI_2025",
 	});
+
+	useEffect(() => {
+		if (dbInfo) {
+			setForm(dbInfo);
+		}
+	}, [dbInfo]);
 
 	const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
 		setForm({ ...form, [e.target.name]: e.target.value });

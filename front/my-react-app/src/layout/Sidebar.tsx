@@ -21,6 +21,7 @@ interface SidebarProps {
 	handleLoadFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
 	tableLoading: boolean;
 	addSchemaToMemory: (newSchemas: Record<string, any>, newTablesKr: string[], newTablesEn: string[]) => void;
+	dbInfo?: DbInfo;
 }
 
 const Sidebar = ({
@@ -39,6 +40,7 @@ const Sidebar = ({
 	handleLoadFromFile,
 	tableLoading,
 	addSchemaToMemory,
+	dbInfo,
 }: SidebarProps) => {
 	const [snbOpen, setSnbOpen] = useState(true);
 	const [dbConnectionOpen, setDbConnectionOpen] = useState(true);
@@ -68,7 +70,7 @@ const Sidebar = ({
 								className={`snb_section_content ${
 									dbConnectionOpen ? "max-h-[1000px] opacity-100 py-4" : "max-h-0 opacity-0 py-0"
 								} overflow-hidden transition-all duration-300`}>
-								<DbConnectionForm onSubmit={fetchTables} tableLoading={tableLoading} />
+								<DbConnectionForm onSubmit={fetchTables} tableLoading={tableLoading} dbInfo={dbInfo} />
 							</div>
 						</div>
 
