@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Toaster, toast } from "react-hot-toast";
 import { ReactFlowProvider } from "reactflow";
 import FloatingBar from "./components/floatingBar";
 import SchemaDiagram from "./components/SchemaDiagram/SchemaDiagram";
@@ -39,18 +40,28 @@ export default function App() {
 	const [tableLoading, setTableLoading] = useState(false);
 	const fetchTables = async (info: DbInfo) => {
 		setTableLoading(true);
-		const res = await fetch("http://localhost:8000/tables", {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(info),
-		});
+		try {
+			const res = await fetch("http://localhost:8000/tables", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(info),
+			});
 
-		const tables: { tables_en: string; tables_kr: string }[] = await res.json();
+			if (!res.ok) {
+				throw new Error(`HTTP error! status: ${res.status}`);
+			}
 
-		setTables(tables.map((t) => t.tables_en));
-		setTablesKr(tables.map((t) => t.tables_kr));
-		setDbInfo(info);
-		setTableLoading(false);
+			const new_tables: { tables_en: string; tables_kr: string }[] = await res.json();
+
+			setTables([...tables, ...new_tables.map((t) => t.tables_en).filter((t) => !tables.includes(t))]);
+			setTablesKr([...tables_kr, ...new_tables.map((t) => t.tables_kr).filter((t) => !tables_kr.includes(t))]);
+			setDbInfo(info);
+		} catch (error) {
+			console.error("테이블 목록을 불러오는 중 오류가 발생했습니다:", error);
+			toast.error("테이블을 불러오는 데 실패했습니다.\n 연결 정보를 확인해주세요.");
+		} finally {
+			setTableLoading(false);
+		}
 	};
 
 	const fetchSchemas = async (selected: string[]) => {
@@ -116,8 +127,25 @@ export default function App() {
 		setSelectedTables(updated);
 	};
 
+	useEffect(() => {
+		if (isRestoringSnapshot.current) return;
+
+		// 선택된 테이블이 변경될 때마다 현재 스냅샷에 저장
+		setSnapshots((prev) =>
+			prev.map((snapshot) =>
+				snapshot.snapshot_id === activeSnapshotId
+					? {
+							...snapshot,
+							selected_tables: selectedTables,
+							schemas: schemas,
+					  }
+					: snapshot
+			)
+		);
+	}, [selectedTables, schemas]);
+
 	// 노드 변경 시 현재 스냅샷에 저장
-	const handleNodesChange = (newNodesInfo: Record<string, { position: { x: number; y: number } }>, mode: "physical" | "logical") => {
+	const handleNodesChange = (newNodesInfo: Record<string, { position: { x: number; y: number } }>, mode?: "physical" | "logical") => {
 		if (isRestoringSnapshot.current) return;
 
 		setSnapshots((prev) =>
@@ -128,11 +156,34 @@ export default function App() {
 							selected_tables: selectedTables,
 							schemas: schemas,
 							nodeInfos: newNodesInfo,
-							mode: mode,
+							mode: mode || snapshot.mode,
 					  }
 					: snapshot
 			)
 		);
+	};
+
+	const handleSchemaChange = (updatedNodes?: TableSchemaResponse) => {
+		if (isRestoringSnapshot.current) return;
+
+		if (updatedNodes) {
+			// 현재 스냅샷에서 해당 테이블 스키마만 교체
+			setSnapshots((prev) =>
+				prev.map((snapshot) => {
+					if (snapshot.snapshot_id === activeSnapshotId) {
+						const newSchemas = { ...snapshot.schemas };
+						Object.keys(updatedNodes).forEach((tableName) => {
+							newSchemas[tableName] = updatedNodes[tableName];
+						});
+						return {
+							...snapshot,
+							schemas: newSchemas,
+						};
+					}
+					return snapshot;
+				})
+			);
+		}
 	};
 
 	// 스냅샷 변경
@@ -143,6 +194,8 @@ export default function App() {
 		if (!snapshot) return;
 
 		isRestoringSnapshot.current = true;
+
+		console.log("Restoring snapshot:", snapshot);
 
 		setActiveSnapshotId(snapshotId);
 		setSelectedTables(snapshot.selected_tables);
@@ -191,6 +244,19 @@ export default function App() {
 
 	// JSON 저장
 	const handleSaveToFile = () => {
+		const today = new Date().toISOString().slice(0, 10);
+		const defaultFileName = `스냅샷-${today}`;
+
+		const fileName = prompt("파일 이름을 입력하세요:", defaultFileName);
+
+		// 취소 버튼을 누른 경우
+		if (fileName === null) {
+			return;
+		}
+
+		// 빈 문자열인 경우 기본 이름 사용
+		const finalFileName = fileName.trim() || defaultFileName;
+
 		const data = {
 			dbInfo,
 			snapshots,
@@ -202,7 +268,7 @@ export default function App() {
 		const url = URL.createObjectURL(blob);
 		const link = document.createElement("a");
 		link.href = url;
-		link.download = `schema-viewer-${new Date().toISOString().slice(0, 10)}.json`;
+		link.download = `${finalFileName}.json`;
 		link.click();
 		URL.revokeObjectURL(url);
 	};
@@ -251,6 +317,13 @@ export default function App() {
 
 	return (
 		<>
+			<Toaster
+				position="bottom-center"
+				reverseOrder={false}
+				toastOptions={{
+					duration: 3000,
+				}}
+			/>
 			<div className="flex flex-col h-screen border-t border-gray-300">
 				<div className="w-full h-16 bg-white text-gray-800 font-semibold text-lg border-b border-gray-200 shrink-0">
 					<div className="flex items-center h-full px-4">
@@ -281,15 +354,22 @@ export default function App() {
 						<div className="w-full h-full">
 							<SchemaDiagram
 								schemas={schemas}
+								snapshotId={activeSnapshotId}
 								nodeInfos={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.nodeInfos || {}}
 								toggleControl={toggleControl}
 								initialMode={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.mode || "physical"}
 								selectedTables={selectedTables}
 								onNodesChange={handleNodesChange}
+								onSchemaChange={handleSchemaChange}
 							/>
 						</div>
 
-						<FloatingBar setToggleControl={setToggleControl} />
+						<FloatingBar
+							setToggleControl={setToggleControl}
+							onNodeChange={handleNodesChange}
+							mode={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.mode}
+							snapshotName={snapshots.find((s) => s.snapshot_id === activeSnapshotId)?.name}
+						/>
 					</ReactFlowProvider>
 				</div>
 			</div>

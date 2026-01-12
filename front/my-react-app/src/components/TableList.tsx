@@ -24,7 +24,7 @@ const TableList = ({ tables, tables_kr, selected, onChange, tableLoading, addSch
 						<span className="text-sm font-semibold text-gray-700">테이블 목록</span>
 						<button
 							onClick={() => setIsModalOpen(true)}
-							className="flex items-center justify-center w-4 h-4 rounded bg-blue-500 hover:bg-blue-600 text-white transition-colors duration-200"
+							className="flex items-center justify-center w-4 h-4 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 transition-colors duration-200"
 							title="추가">
 							<FontAwesomeIcon className="!w-3 !h-3" icon={faPlus} />
 						</button>
@@ -45,7 +45,7 @@ const TableList = ({ tables, tables_kr, selected, onChange, tableLoading, addSch
 					</button>
 				</div>
 
-				{!tableLoading && tables.length !== 0 && (
+				{tables.length !== 0 && (
 					<div className="max-h-120 overflow-y-auto border border-gray-200">
 						{tables.map((t, index) => (
 							<label
@@ -56,7 +56,7 @@ const TableList = ({ tables, tables_kr, selected, onChange, tableLoading, addSch
 									type="checkbox"
 									checked={selected.includes(t)}
 									onChange={() => onChange(t)}
-									className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+									className="text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
 								/>
 								<span className="text-xs font-medium overflow-hidden text-gray-700 whitespace-nowrap text-ellipsis">
 									{toggleLanguage ? t : tables_kr[index] ?? t}
@@ -65,21 +65,15 @@ const TableList = ({ tables, tables_kr, selected, onChange, tableLoading, addSch
 						))}
 					</div>
 				)}
-				{!tableLoading && tables.length === 0 && (
-					<div className="text-center text-sm text-gray-500 mt-2">
-						데이터베이스에
-						<br />
-						연결된 테이블이 없습니다.
-					</div>
-				)}
-				{tableLoading && (
+				{tables.length === 0 && <div className="text-center text-sm text-gray-500 mt-2">연결된 테이블이 없습니다.</div>}
+				{/* {tableLoading && (
 					<div className="text-center text-sm text-gray-500 mt-2">
 						<span>
 							데이터를 불러오는 중입니다
 							<LoadingDotsStyle />
 						</span>
 					</div>
-				)}
+				)} */}
 			</div>
 
 			{/* SQL 입력 모달 */}

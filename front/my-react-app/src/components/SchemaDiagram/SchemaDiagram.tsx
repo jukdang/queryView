@@ -8,6 +8,7 @@ import type { TableSchemaResponse } from "../../types/db";
 
 interface Props {
 	schemas: TableSchemaResponse;
+	snapshotId: string;
 	toggleControl: boolean;
 	nodeInfos: Record<string, { position: { x: number; y: number } }>;
 	selectedTables: string[];
@@ -15,13 +16,14 @@ interface Props {
 	initialViewport?: object;
 	initialMode: "physical" | "logical";
 	onNodesChange?: (nodes: Record<string, { position: { x: number; y: number } }>, mode: "physical" | "logical") => void;
+	onSchemaChange?: (updatedNodes?: TableSchemaResponse) => void;
 }
 
 const nodeTypes = {
 	ResizableNodeSelected,
 };
 
-export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initialMode, onNodesChange }: Props) {
+export default function SchemaDiagram({ schemas, snapshotId, toggleControl, nodeInfos, initialMode, onNodesChange, onSchemaChange }: Props) {
 	const [mode, setMode] = useState<"physical" | "logical">("physical");
 	const { fitView } = useReactFlow();
 
@@ -29,10 +31,12 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 	const [nodes, setNodes, onNodesChangeInternal] = useNodesState([]);
 	const [edges, setEdges, onEdgesChange] = useEdgesState([]);
 
+	const UUID = snapshotId;
 	// 스키마 변경 시 기본 노드 생성 (스냅샷 데이터가 없을 때)
 	useEffect(() => {
+		console.log(UUID);
 		const newNodes = Object.entries(schemas)
-			.filter(([tableName]) => !nodes.some((node) => node.id === tableName))
+			.filter(([tableName]) => !nodes.some((node) => node.id === tableName + UUID))
 			.map(([tableName, schema], idx) => {
 				// 현재 노드들의 최대 x 좌표 찾기
 				const maxX = nodes.length > 0 ? Math.max(...nodes.map((n) => n.position.x)) : 0;
@@ -41,24 +45,35 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 				const startX = maxX + 350;
 
 				return {
-					id: tableName,
-					position: nodeInfos[tableName]?.position || { x: startX + idx * 350, y: 100 },
-					data: { label: <TableNode name={tableName} schema={schema} mode={mode} /> },
+					id: tableName + UUID,
+					position: nodeInfos[tableName + UUID]?.position || { x: startX + idx * 350, y: 100 },
+					data: { label: <TableNode name={tableName} schema={schema} mode={mode} onSchemaChange={onSchemaChange} /> },
 					type: "ResizableNodeSelected",
 					draggable: true,
 					resizing: true,
 				};
 			});
 
-		// 기존 노드들도 현재 mode로 data.label 업데이트
+		//기존 노드들도 현재 mode로 data.label 업데이트
 		const filteredNodes = nodes
-			.filter((node) => Object.keys(schemas).includes(node.id))
+			.filter((node) => Object.keys(schemas).includes(node.id.replace(UUID, "")))
 			.map((node) => ({
 				...node,
-				data: { label: <TableNode name={node.id} schema={schemas[node.id]} mode={mode} /> },
+				data: {
+					label: (
+						<TableNode
+							name={node.id.replace(UUID, "")}
+							schema={schemas[node.id.replace(UUID, "")]}
+							mode={mode}
+							onSchemaChange={onSchemaChange}
+						/>
+					),
+				},
 			}));
 
 		setNodes([...newNodes, ...filteredNodes]);
+
+		// setNodes(newNodes);
 
 		setTimeout(() => {
 			fitView({ padding: 0.2, duration: 300 });
@@ -69,6 +84,7 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 
 		Object.entries(schemas).forEach(([tableName, schema]) => {
 			const columns = mode === "physical" ? schema.physical : schema.logical;
+			console.log(tableName, schema);
 
 			columns.forEach((column) => {
 				if (column.fk && column.fk_info) {
@@ -83,8 +99,8 @@ export default function SchemaDiagram({ schemas, toggleControl, nodeInfos, initi
 							edgeIdSet.add(edgeId);
 							newEdges.push({
 								id: edgeId,
-								source: tableName,
-								target: fk_info.referred_table,
+								source: tableName + UUID,
+								target: fk_info.referred_table + UUID,
 								sourceHandle: `${column.name}-right-source`,
 								targetHandle: `${fk_info.referred_column}-left-target`,
 								type: "smoothstep",

@@ -21,7 +21,21 @@ export function useAlignNodes() {
 		return { width, height };
 	};
 
-	const align2D = (spacing: number = 30, startX: number = 0, startY: number = 0) => {
+	const alignedNodeInfo = (nodes: Node[]) => {
+		const newNodesInfo = nodes.reduce((acc: Record<string, { position: { x: number; y: number } }>, node) => {
+			acc[node.id] = { position: node.position };
+			return acc;
+		}, {});
+
+		return newNodesInfo;
+	};
+
+	const align2D = (
+		onNodeChange?: (newNodesInfo: Record<string, { position: { x: number; y: number } }>) => void,
+		spacing: number = 30,
+		startX: number = 0,
+		startY: number = 0
+	) => {
 		const nodes = getNodes();
 		const zoom = getZoom();
 
@@ -102,13 +116,21 @@ export function useAlignNodes() {
 		});
 
 		setNodes(alignedNodes);
+		if (onNodeChange) {
+			onNodeChange(alignedNodeInfo(alignedNodes));
+		}
 
 		setTimeout(() => {
 			fitView({ padding: 0.05, duration: 300 });
 		}, 0);
 	};
 
-	const alignX: (spacing?: number, startX?: number, startY?: number) => void = (spacing: number = 30, startX: number = 0, startY: number = 0) => {
+	const alignX = (
+		onNodeChange?: (newNodesInfo: Record<string, { position: { x: number; y: number } }>) => void,
+		spacing: number = 30,
+		startX: number = 0,
+		startY: number = 0
+	) => {
 		const nodes = getNodes();
 		const zoom = getZoom();
 		const alignedNodes: Node[] = [];
@@ -131,6 +153,9 @@ export function useAlignNodes() {
 		});
 
 		setNodes(alignedNodes);
+		if (onNodeChange) {
+			onNodeChange(alignedNodeInfo(alignedNodes));
+		}
 
 		setTimeout(() => {
 			fitView({ padding: 0.05, duration: 300 });

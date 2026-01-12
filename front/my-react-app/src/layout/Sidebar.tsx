@@ -68,7 +68,7 @@ const Sidebar = ({
 								className={`snb_section_content ${
 									dbConnectionOpen ? "max-h-[1000px] opacity-100 py-4" : "max-h-0 opacity-0 py-0"
 								} overflow-hidden transition-all duration-300`}>
-								<DbConnectionForm onSubmit={fetchTables} />
+								<DbConnectionForm onSubmit={fetchTables} tableLoading={tableLoading} />
 							</div>
 						</div>
 

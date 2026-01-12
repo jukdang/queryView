@@ -1,14 +1,37 @@
 import { Handle, Position } from "reactflow";
-import type { TableModel } from "../../types/db";
+import type { TableModel, TableSchemaResponse } from "../../types/db";
 
 interface Props {
 	name: string;
 	schema: TableModel;
 	mode: "physical" | "logical";
+	onSchemaChange?: (updatedNodes?: TableSchemaResponse) => void;
 }
 
-export default function TableNode({ name, schema, mode }: Props) {
+export default function TableNode({ name, schema, mode, onSchemaChange }: Props) {
 	console.log(schema, mode);
+
+	const editColumnComment = (colName: string, newComment: string) => {
+		if (!onSchemaChange) return;
+		const updatedSchema: TableModel = {
+			physical: schema.physical,
+			logical: schema.logical.map((col) => (col.name === colName ? { ...col, comment: newComment } : col)),
+		};
+
+		console.log("Updated Schema:", updatedSchema);
+		onSchemaChange({ ...{ [name]: updatedSchema } });
+	};
+
+	const editTableComment = (newComment: string) => {
+		if (!onSchemaChange) return;
+		const updatedSchema: TableModel = {
+			physical: schema.physical,
+			logical: schema.logical.map((col) => ({ ...col, table_comment: newComment })),
+		};
+		console.log("Updated Schema:", updatedSchema);
+		onSchemaChange({ ...{ [name]: updatedSchema } });
+	};
+
 	return (
 		<>
 			{/* Physical Model */}
@@ -25,12 +48,20 @@ export default function TableNode({ name, schema, mode }: Props) {
 									<div className="px-1 py-0.5 text-center font-semibold w-6">PK</div>
 									<div className="px-1 py-0.5 text-center font-semibold w-6">FK</div>
 									<div className="px-1 py-0.5 text-center font-semibold w-6">AI</div>
-									<div className="px-1 py-0.5 text-center font-semibold w-6">Null</div>
+									<div className="px-1 py-0.5 text-center font-semibold w-7">Null</div>
 								</div>
 								{/* Body */}
 								<div className="bg-white">
 									{schema.physical.map((col) => (
-										<div key={col.name} className="flex border-b border-gray-100 hover:bg-blue-50 relative">
+										<div
+											key={col.name}
+											className={`flex border-b border-gray-100 relative ${
+												col.pk
+													? "font-semibold bg-yellow-50 hover:bg-yellow-100"
+													: col.fk
+													? "font-semibold bg-green-50 hover:bg-green-100"
+													: "hover:bg-blue-50"
+											}`}>
 											{/* 좌측 handles */}
 											{col.pk && (
 												<Handle
@@ -49,12 +80,12 @@ export default function TableNode({ name, schema, mode }: Props) {
 												/>
 											)}
 
-											<div className="px-1 py-0.5 font-medium text-gray-800 truncate min-w-[80px] flex-1">{col.name}</div>
+											<div className="px-1 py-0.5 text-gray-800 truncate min-w-[80px] flex-1">{col.name}</div>
 											<div className="px-1 py-0.5 text-gray-600 truncate w-20">{col.type}</div>
 											<div className="px-1 py-0.5 text-center w-6">{col.pk ? "✔" : ""}</div>
 											<div className="px-1 py-0.5 text-center w-6">{col.fk ? "✔" : ""}</div>
 											<div className="px-1 py-0.5 text-center w-6">{col.ai ? "✔" : ""}</div>
-											<div className="px-1 py-0.5 text-center w-6">{col.nullable ? "✔" : ""}</div>
+											<div className="px-1 py-0.5 text-center w-7">{col.nullable ? "✔" : ""}</div>
 
 											{/* 우측 handles */}
 											{col.pk && (
@@ -87,12 +118,15 @@ export default function TableNode({ name, schema, mode }: Props) {
 				<>
 					<h3 className="text-sm font-bold text-gray-800 truncate p-1">
 						<input
-							className="w-full"
+							className="w-full border border-transparent hover:border-gray-500"
 							defaultValue={schema.logical[0]?.table_comment || "N/A"}
 							onKeyDown={(e) => {
 								if (e.key === "Enter") {
 									e.currentTarget.blur();
 								}
+							}}
+							onChange={(e) => {
+								editTableComment(e.currentTarget.value);
 							}}></input>
 					</h3>
 					<div className="border-t border-gray-200 bg-gray-50 overflow-visible">
@@ -108,7 +142,15 @@ export default function TableNode({ name, schema, mode }: Props) {
 								{/* Body */}
 								<div className="bg-white">
 									{schema.logical.map((col) => (
-										<div key={col.name} className="flex border-b border-gray-100 hover:bg-blue-50 relative">
+										<div
+											key={col.name}
+											className={`flex border-b border-gray-100 relative ${
+												col.pk
+													? "font-semibold bg-yellow-50 hover:bg-yellow-100"
+													: col.fk
+													? "font-semibold bg-green-50 hover:bg-green-100"
+													: "hover:bg-blue-50"
+											}`}>
 											{/* 좌측 handles */}
 											{col.pk && (
 												<Handle
@@ -128,13 +170,17 @@ export default function TableNode({ name, schema, mode }: Props) {
 											)}
 
 											{/* <div className="px-1 py-0.5 font-medium text-gray-800 truncate min-w-[80px]">{col.name}</div> */}
-											<div className="px-1 py-0.5 text-gray-600 truncate min-w-[100px] flex-1">
+											<div className="px-1 py-0.5 text-gray-600 truncate min-w-[100px] flex-1 flex">
 												<input
+													className="border border-transparent hover:border-gray-300 w-full"
 													defaultValue={col.comment}
 													onKeyDown={(e) => {
 														if (e.key === "Enter") {
 															e.currentTarget.blur();
 														}
+													}}
+													onChange={(e) => {
+														editColumnComment(col.name, e.currentTarget.value);
 													}}></input>
 											</div>
 											<div className="px-1 py-0.5 text-center w-6">{col.pk ? "🔑" : ""}</div>

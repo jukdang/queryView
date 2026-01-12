@@ -4,10 +4,10 @@ import { toPng } from "html-to-image";
 import { getNodesBounds, getViewportForBounds, useReactFlow } from "reactflow";
 import { useAlignNodes } from "../hooks/useAlignNodes";
 
-function downloadImage(dataUrl: string) {
+function downloadImage(dataUrl: string, snapshotName?: string, mode?: "physical" | "logical") {
 	const a = document.createElement("a");
 
-	a.setAttribute("download", "reactflow.png");
+	a.setAttribute("download", snapshotName ? `${snapshotName}${mode && mode == "physical" ? "-물리" : "-논리"}.png` : "queryView.png");
 	a.setAttribute("href", dataUrl);
 	a.click();
 }
@@ -17,13 +17,16 @@ const imageHeight: number = 768;
 
 interface FloatingBarProps {
 	setToggleControl?: React.Dispatch<React.SetStateAction<boolean>>;
+	onNodeChange?: (nodes: Record<string, { position: { x: number; y: number } }>, mode?: "physical" | "logical") => void;
+	mode?: "physical" | "logical";
+	snapshotName?: string;
 }
 
-const FloatingBar = ({ setToggleControl }: FloatingBarProps) => {
+const FloatingBar = ({ setToggleControl, onNodeChange, mode, snapshotName }: FloatingBarProps) => {
 	const { getNodes } = useReactFlow();
 	const { alignX, align2D } = useAlignNodes();
 
-	const reactFlowToPng = () => {
+	const reactFlowToPng = (snapshotName?: string, mode?: "physical" | "logical") => {
 		const nodesBounds = getNodesBounds(getNodes());
 
 		const viewport = getViewportForBounds(nodesBounds, imageWidth, imageHeight, 0.5, 2);
@@ -41,13 +44,13 @@ const FloatingBar = ({ setToggleControl }: FloatingBarProps) => {
 				transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
 			},
 			pixelRatio: 3,
-		}).then(downloadImage);
+		}).then((dataUrl) => downloadImage(dataUrl, snapshotName, mode));
 	};
 
 	return (
 		<div className="fixed bottom-4 right-4 flex flex-col items-center justify-between bg-white bg-opacity-80 backdrop-blur-md rounded-full px-2 py-2 shadow-lg my-auto transition-all duration-300 hover:shadow-xl hover:bg-opacity-90">
 			<button
-				onClick={reactFlowToPng}
+				onClick={() => reactFlowToPng(snapshotName, mode)}
 				className="relative text-red-500 hover:text-red-600 my-2 transition-transform duration-200 ease-in-out hover:scale-110 group">
 				<svg stroke="currentColor" viewBox="0 0 24 24" fill="none" className="h-6 w-6" xmlns="http://www.w3.org/2000/svg">
 					<path
@@ -64,7 +67,7 @@ const FloatingBar = ({ setToggleControl }: FloatingBarProps) => {
 
 			<button
 				onClick={() => {
-					align2D();
+					align2D(onNodeChange);
 				}}
 				className="relative text-gray-600 hover:text-gray-800 my-2 transition-transform duration-200 ease-in-out hover:scale-110 rounded-full group">
 				<FontAwesomeIcon icon={faUpDownLeftRight} />
@@ -75,7 +78,7 @@ const FloatingBar = ({ setToggleControl }: FloatingBarProps) => {
 
 			<button
 				onClick={() => {
-					alignX();
+					alignX(onNodeChange);
 				}}
 				className="relative text-gray-600 hover:text-gray-800 my-2 transition-transform duration-200 ease-in-out hover:scale-110 rounded-full group">
 				<FontAwesomeIcon icon={faLeftRight} />

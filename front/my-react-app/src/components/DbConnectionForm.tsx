@@ -1,11 +1,13 @@
 import { useState } from "react";
+import styled from "styled-components";
 import type { DbInfo } from "../types/db";
 
 interface Props {
 	onSubmit: (info: DbInfo) => void;
+	tableLoading?: boolean;
 }
 
-export default function DbConnectionForm({ onSubmit }: Props) {
+export default function DbConnectionForm({ onSubmit, tableLoading }: Props) {
 	const [form, setForm] = useState<DbInfo>({
 		dialect: "postgresql",
 		host: "121.180.117.237",
@@ -91,9 +93,41 @@ export default function DbConnectionForm({ onSubmit }: Props) {
 
 			<button
 				onClick={() => onSubmit(form)}
-				className="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-sm text-white font-semibold py-2 px-3 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg">
-				Connect
+				className={`w-full mt-4 bg-blue-600 hover:bg-blue-700 ${
+					tableLoading ? "cursor-not-allowed opacity-80 bg-blue-700" : ""
+				} text-sm text-white font-semibold py-2 px-3 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg`}>
+				{tableLoading ? (
+					<>
+						<span>Loading</span>
+						<LoadingDotsStyle />
+					</>
+				) : (
+					<span>Connect</span>
+				)}
 			</button>
 		</div>
 	);
 }
+
+const LoadingDotsStyle = styled.span`
+	&::after {
+		display: inline;
+		content: "";
+		animation: loadingDots 1.5s steps(3, end) infinite;
+	}
+
+	@keyframes loadingDots {
+		0% {
+			content: "";
+		}
+		25% {
+			content: ".";
+		}
+		50% {
+			content: "..";
+		}
+		80% {
+			content: "...";
+		}
+	}
+`;
