@@ -1,5 +1,0 @@
-node_modules/
-dist_electron/
-my-react-app/dist/
-*.log
-.DS_Store
