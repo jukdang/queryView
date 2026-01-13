@@ -118,7 +118,7 @@ export default function TableNode({ name, schema, mode, onSchemaChange }: Props)
 				<>
 					<h3 className="text-sm font-bold text-gray-800 truncate p-1">
 						<input
-							className="w-full border border-transparent hover:border-gray-500"
+							className="w-[85%] border border-transparent hover:border-gray-500 nodrag"
 							defaultValue={schema.logical[0]?.table_comment || "N/A"}
 							onKeyDown={(e) => {
 								if (e.key === "Enter") {
@@ -172,7 +172,7 @@ export default function TableNode({ name, schema, mode, onSchemaChange }: Props)
 											{/* <div className="px-1 py-0.5 font-medium text-gray-800 truncate min-w-[80px]">{col.name}</div> */}
 											<div className="px-1 py-0.5 text-gray-600 truncate min-w-[100px] flex-1 flex">
 												<input
-													className="border border-transparent hover:border-gray-300 w-full"
+													className="border border-transparent hover:border-gray-300 w-full nodrag"
 													defaultValue={col.comment}
 													onKeyDown={(e) => {
 														if (e.key === "Enter") {

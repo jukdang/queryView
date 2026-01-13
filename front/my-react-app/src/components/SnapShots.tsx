@@ -18,7 +18,7 @@ interface Props {
 	onRenameSnapshot: (id: string, name: string) => void;
 	onSnapshotChange: (id: string) => void;
 	handleSaveToFile: () => void;
-	handleLoadFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
+	handleLoadFromFile: (e?: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 const SnapShots = ({
@@ -122,13 +122,25 @@ const SnapShots = ({
 					title="프로젝트 저장">
 					Save
 				</button>
-				<label
-					className="mt-4 px-3 py-2 text-sm bg-amber-600 text-white hover:bg-amber-700 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg"
-					title="프로젝트 불러오기"
-					onClick={(e) => e.stopPropagation()}>
-					Load
-					<input type="file" accept=".json" onChange={handleLoadFromFile} className="hidden" />
-				</label>
+				{(window as any).electronAPI?.loadFile ? (
+					<button
+						onClick={(e) => {
+							e.stopPropagation();
+							handleLoadFromFile();
+						}}
+						className="mt-4 px-3 py-2 text-sm bg-amber-600 text-white hover:bg-amber-700 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg"
+						title="프로젝트 불러오기">
+						Load
+					</button>
+				) : (
+					<label
+						className="mt-4 px-3 py-2 text-sm bg-amber-600 text-white hover:bg-amber-700 rounded-md transition-colors duration-200 shadow-md hover:shadow-lg cursor-pointer"
+						title="프로젝트 불러오기"
+						onClick={(e) => e.stopPropagation()}>
+						Load
+						<input type="file" accept=".json" onChange={handleLoadFromFile} className="hidden" />
+					</label>
+				)}
 			</div>
 		</>
 	);

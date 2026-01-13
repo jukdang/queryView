@@ -12,7 +12,7 @@ const ResizableNodeSelected = ({ data, selected }: ResizableNodeSelectedProps) =
 	return (
 		<>
 			<div className="border border-gray-300 bg-white rounded-md shadow-md">
-				<NodeResizer color="#ff0071" isVisible={selected} minWidth={150} minHeight={30} />
+				<NodeResizer lineClassName="rounded-md" color="#ff0071" isVisible={selected} minWidth={150} minHeight={30} />
 				<div>{data.label}</div>
 			</div>
 		</>

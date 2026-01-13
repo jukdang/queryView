@@ -18,7 +18,7 @@ interface SidebarProps {
 	onDeleteSnapshot: (snapshotId: string) => void;
 	onRenameSnapshot: (snapshotId: string, newName: string) => void;
 	handleSaveToFile: () => void;
-	handleLoadFromFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
+	handleLoadFromFile: (e?: React.ChangeEvent<HTMLInputElement>) => void;
 	tableLoading: boolean;
 	addSchemaToMemory: (newSchemas: Record<string, any>, newTablesKr: string[], newTablesEn: string[]) => void;
 	dbInfo?: DbInfo;

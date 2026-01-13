@@ -243,19 +243,9 @@ export default function App() {
 	};
 
 	// JSON 저장
-	const handleSaveToFile = () => {
+	const handleSaveToFile = async () => {
 		const today = new Date().toISOString().slice(0, 10);
 		const defaultFileName = `스냅샷-${today}`;
-
-		const fileName = prompt("파일 이름을 입력하세요:", defaultFileName);
-
-		// 취소 버튼을 누른 경우
-		if (fileName === null) {
-			return;
-		}
-
-		// 빈 문자열인 경우 기본 이름 사용
-		const finalFileName = fileName.trim() || defaultFileName;
 
 		const data = {
 			dbInfo,
@@ -264,17 +254,85 @@ export default function App() {
 		};
 
 		const jsonStr = JSON.stringify(data, null, 2);
-		const blob = new Blob([jsonStr], { type: "application/json" });
-		const url = URL.createObjectURL(blob);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = `${finalFileName}.json`;
-		link.click();
-		URL.revokeObjectURL(url);
+
+		// Electron 환경 확인
+		if ((window as any).electronAPI?.saveFile) {
+			// Electron 환경
+			const result = await (window as any).electronAPI.saveFile({
+				defaultFileName: `${defaultFileName}.json`,
+				content: jsonStr,
+			});
+
+			if (result.success) {
+				toast.success("파일이 저장되었습니다!");
+			} else if (!result.canceled) {
+				toast.error("파일 저장에 실패했습니다.");
+			}
+		} else {
+			// 웹 환경
+			const fileName = prompt("파일 이름을 입력하세요:", defaultFileName);
+
+			// 취소 버튼을 누른 경우
+			if (fileName === null) {
+				return;
+			}
+
+			// 빈 문자열인 경우 기본 이름 사용
+			const finalFileName = fileName.trim() || defaultFileName;
+
+			const blob = new Blob([jsonStr], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `${finalFileName}.json`;
+			link.click();
+			URL.revokeObjectURL(url);
+		}
 	};
 
 	// JSON 불러오기
-	const handleLoadFromFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+	const handleLoadFromFile = async (event?: React.ChangeEvent<HTMLInputElement>) => {
+		// Electron 환경 확인
+		if ((window as any).electronAPI?.loadFile && !event) {
+			// Electron 환경에서 직접 호출된 경우
+			const result = await (window as any).electronAPI.loadFile();
+
+			if (result.success && result.content) {
+				try {
+					const data = JSON.parse(result.content);
+
+					if (data.dbInfo) setDbInfo(data.dbInfo);
+					if (data.snapshots) {
+						setSnapshots(data.snapshots);
+						// 테이블 목록 재구성
+						const allSelectedTables = new Set<string>();
+						data.snapshots.forEach((snapshot: Snapshot) => {
+							snapshot.selected_tables.forEach((table: string) => allSelectedTables.add(table));
+						});
+					}
+					if (data.activeSnapshotId) {
+						setActiveSnapshotId(data.activeSnapshotId);
+						const activeSnapshot = data.snapshots.find((s: Snapshot) => s.snapshot_id === data.activeSnapshotId);
+						if (activeSnapshot) {
+							setSelectedTables(activeSnapshot.selected_tables);
+							setSchemas(activeSnapshot.schemas);
+						}
+					}
+
+					toast.success("프로젝트를 성공적으로 불러왔습니다!");
+				} catch (error) {
+					toast.error("파일을 읽는 중 오류가 발생했습니다.");
+					console.error(error);
+				}
+			} else if (!result.canceled) {
+				toast.error("파일을 불러오는데 실패했습니다.");
+			}
+			return;
+		}
+
+		// 웹 환경
+		if (!event) return;
+
 		const file = event.target.files?.[0];
 		if (!file) return;
 
@@ -301,9 +359,9 @@ export default function App() {
 					}
 				}
 
-				alert("프로젝트를 성공적으로 불러왔습니다!");
+				toast.success("프로젝트를 성공적으로 불러왔습니다!");
 			} catch (error) {
-				alert("파일을 읽는 중 오류가 발생했습니다.");
+				toast.error("파일을 읽는 중 오류가 발생했습니다.");
 				console.error(error);
 			}
 		};
